@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Programming Analysis Results</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" integrity="sha384-JcKb8q3iqJ61gNV9KGb8thSsNjpSL0n8PARn9HuZOnIxN0hoP+VmmDGMN5t9UJ0Z" crossorigin="anonymous">
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js" integrity="sha384-DfXdz2htPH0lsSSs5nCTpuj/zy4C+OGpamoFVy38MVBnE+IbbVYUew+OrCXaRkfj" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js" integrity="sha384-9/reFTGAW83EW2RDu2S0VKaIzap3H66lZH81PoYlFhbGU+6BZp6G7niu735Sk7lN" crossorigin="anonymous"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js" integrity="sha384-B4gt1jrGC7Jh4AgTPSdUtOBvfO8shuf57BaghqFfPlYxofvL8/KUEfYiJOMMV+rV" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='ai.css') }}">
+</head>
+<body>
+    <div class="container chat-container">
+        <div class="chat-box">
+            <div class="chat-header">
+                <h1 class="head">Chat with AI </h1>
+            </div>
+            <div id="programmingAnswer" class="chat-content"></div>
+            <div class="chat-input-container">
+                <input type="text" id="programmingQueryInput" class="chat-input" placeholder="Type your question..." />
+                <i class="fa-sharp fa-solid fa-arrow-up" id="submitIcon" onclick="askProgrammingGemini()"></i>
+            </div>
+        </div>
+    </div>
+
+    <script>
+      function askProgrammingGemini() {
+    const query = document.getElementById('programmingQueryInput').value.trim();
+    if (query !== '') {
+        fetch('/gemini_programming_analysis', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ text: query })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.answer) {
+                // Apply formatting to the answer before displaying
+                const formattedAnswer = formatAnswer(data.answer);
+                document.getElementById('programmingAnswer').innerHTML = `<div class="answer-content">${formattedAnswer}</div>`;
+            } else {
+                document.getElementById('programmingAnswer').innerHTML = 'Error: Unable to fetch the answer.';
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            document.getElementById('programmingAnswer').innerHTML = 'An error occurred while fetching the answer.';
+        });
+    }
+}
+
+
+
+function formatAnswer(answer) {
+    return answer
+        // Format main headings (##)
+        .replace(/^##\s*(.*?)$/gm, '<h3 class="highlighted-heading">$1</h3>')
+        
+        // Format bold text (**) as emphasized text
+        .replace(/\*\*(.*?)\*\*/g, '<strong class="bold-text">$1</strong>') 
+        
+        // Format sub-headings (•)
+        .replace(/^\*\s(.*?):/gm, '<h4 class="sub-heading">$1:</h4>') // Change from '-' to '*' for bullet points
+        
+        // Format explanations and examples with bullet points
+        .replace(/^\*\s(.*?)(?=\n|$)/gm, '<p class="highlighted-content">• $1</p>') // Add bullet point for explanations
+        
+        // Format numbered list items
+        .replace(/^(\d+\.\s.*?)(?=\n|$)/gm, '<h5 class="main-heading">$1</h5>')
+        
+        // Add paragraph tags for regular text not already formatted
+        .replace(/^(?!<h|<p|<strong)(.*?)(?=\n|$)/gm, '<p>$1</p>');
+}
+
+    </script>
+</body>
+</html>

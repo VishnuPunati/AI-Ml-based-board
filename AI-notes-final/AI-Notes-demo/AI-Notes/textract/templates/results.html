@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Analysis Results</title>
+    <link
+      rel="stylesheet"
+      href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css"
+      integrity="sha384-JcKb8q3iqJ61gNV9KGb8thSsNjpSL0n8PARn9HuZOnIxN0hoP+VmmDGMN5t9UJ0Z"
+      crossorigin="anonymous"
+    />
+    <script
+      src="https://code.jquery.com/jquery-3.5.1.slim.min.js"
+      integrity="sha384-DfXdz2htPH0lsSSs5nCTpuj/zy4C+OGpamoFVy38MVBnE+IbbVYUew+OrCXaRkfj"
+      crossorigin="anonymous"
+    ></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"
+      integrity="sha384-9/reFTGAW83EW2RDu2S0VKaIzap3H66lZH81PoYlFhbGU+6BZp6G7niu735Sk7lN"
+      crossorigin="anonymous"
+    ></script>
+    <script
+      src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"
+      integrity="sha384-B4gt1jrGC7Jh4AgTPSdUtOBvfO8shuf57BaghqFfPlYxofvL8/KUEfYiJOMMV+rV"
+      crossorigin="anonymous"
+    ></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{{ url_for('static', filename='sty.css') }}" />
+  </head>
+  <body>
+    <div class="d-flex flex-column">
+      <div class="bg-container">
+        <div class="ai-logo">
+          <img
+            id="programmingQueryLogo"
+            src="https://res.cloudinary.com/dfalmhibb/image/upload/v1722057885/Exam-ai.png"
+            alt="Ask Programming AI"
+            onclick="window.location.href='/new_page'"
+          />
+          <div id="aiMessageContainer" class="ai-message">
+            <p>For further Q & A ask the AI Assistant</p>
+            <i id="closeMessageIcon" class="fas fa-times-circle"></i>
+          </div>
+        </div>
+        <div class="container results-container">
+          <div class="d-flex flex-column">
+            <div class="file-info">
+              <p class="p-info">{{ filename }}</p>
+            </div>
+
+            <div class="results">
+              <h2>Extracted Content</h2>
+              <p id="extractedText">{{ text }}</p>
+            </div>
+            <button id="editButton">Edit</button>
+            <button id="downloadButton">Download</button>
+          </div>
+
+          <div class="d-flex flex-column">
+            <div class="chat-info">
+              <p class="p-info">Chat</p>
+            </div>
+            <div class="gemini-ai">
+              <button id="generateButton" class="btn btn-success">
+                Generate Notes
+              </button>
+              <!-- Initially hidden highlights and summary -->
+              <div id="geminiContainer" style="display: none">
+                <h2>Highlights of Uploaded File</h2>
+                <div id="fileSummary"></div>
+                <p id="mainTopic">
+                  <strong>Main Topic:</strong> {{ main_topic }}
+                </p>
+                <div id="geminiHighlights"></div>
+              </div>
+              <input type="text" id="queryInput" placeholder="Ask AI ..." />
+              <button onclick="askGemini()">Ask</button>
+              <br /><br />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Auto-Correction Section -->
+      <div class="section" id="autocorrect-section">
+        <h2>Auto-Correction</h2>
+        <button id="autocorrect-button">Auto-Correct Text</button>
+        <p id="corrected-text"></p>
+      </div>
+
+      <!-- Translation Section -->
+      <div class="section" id="translation-section">
+        <h2>Translation</h2>
+        <select id="language-select">
+          <option value="en">English</option>
+          <option value="es">Spanish</option>
+          <option value="fr">French</option>
+          <option value="de">German</option>
+          <option value="hi">Hindi</option>
+        </select>
+        <button id="translate-button">Translate Text</button>
+        <p id="translated-text"></p>
+      </div>
+      <div>
+        <button id="searchImagesBtn" class="btn btn-primary">
+          Find Images
+        </button>
+        <div id="imageResults" class="card my-4" style="display: none">
+          <div class="card-header">Relevant Images</div>
+          <div class="card-body">
+            <div class="image-grid" id="imageGrid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        const extractedText =
+          document.getElementById("extractedText").innerText;
+        getGeminiAnalysis(extractedText);
+
+        const closeMessageIcon = document.getElementById("closeMessageIcon");
+        const aiMessageContainer =
+          document.getElementById("aiMessageContainer");
+
+        closeMessageIcon.addEventListener("click", function () {
+          aiMessageContainer.style.display = "none";
+        });
+      });
+      document.addEventListener("DOMContentLoaded", function () {
+        const extractedText =
+          document.getElementById("extractedText")?.innerText;
+        if (extractedText) {
+          getGeminiAnalysis(extractedText);
+        }
+
+        const closeMessageIcon = document.getElementById("closeMessageIcon");
+        const aiMessageContainer =
+          document.getElementById("aiMessageContainer");
+
+        if (closeMessageIcon && aiMessageContainer) {
+          closeMessageIcon.addEventListener("click", function () {
+            aiMessageContainer.style.display = "none";
+          });
+        }
+      });
+
+      document
+        .getElementById("editButton")
+        ?.addEventListener("click", toggleEditMode);
+      document
+        .getElementById("downloadButton")
+        ?.addEventListener("click", downloadText);
+      document
+        .getElementById("generateButton")
+        ?.addEventListener("click", generateNotes);
+
+      function toggleEditMode() {
+        const contentDiv = document.getElementById("extractedText"); // Fixed the ID
+        if (!contentDiv) {
+          console.error("Error: Element with ID 'extractedText' not found.");
+          return;
+        }
+        const isEditable = contentDiv.isContentEditable;
+
+        contentDiv.contentEditable = !isEditable;
+        contentDiv.style.border = isEditable ? "none" : "1px solid #ccc";
+        document.getElementById("editButton").innerText = isEditable
+          ? "Edit"
+          : "Save";
+
+        console.log(isEditable ? "Editing saved." : "Editing enabled.");
+      }
+
+      function downloadText() {
+        const contentDiv = document.getElementById("extractedText"); // Fixed the ID
+        if (!contentDiv) {
+          console.error("Error: Element with ID 'extractedText' not found.");
+          return;
+        }
+        const content = contentDiv.innerText;
+        const blob = new Blob([content], { type: "text/plain" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "extracted_text.txt";
+        link.click();
+        console.log("Text downloaded.");
+      }
+
+      async function generateNotes() {
+        const contentDiv = document.getElementById("extractedText"); // Fixed the ID
+        if (!contentDiv) {
+          console.error("Error: Element with ID 'extractedText' not found.");
+          return;
+        }
+        const extractedContent = contentDiv.innerText;
+
+        if (!extractedContent.trim()) {
+          alert("No text available to generate notes.");
+          return;
+        }
+
+        try {
+          const response = await fetch("/gemini_analysis", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ text: extractedContent }),
+          });
+
+          if (!response.ok) {
+            const errorData = await response.json();
+            alert(`Error: ${errorData.error || "Failed to generate notes"}`);
+            return;
+          }
+
+          const data = await response.json();
+
+          // Populate the notes section
+          const summaryElement = document.getElementById("fileSummary");
+          const mainTopicElement = document.getElementById("mainTopic");
+          const highlightsElement = document.getElementById("geminiHighlights");
+          const geminiContainer = document.getElementById("geminiContainer");
+
+          if (summaryElement) {
+            summaryElement.innerHTML = `<strong>Summary:</strong><p>${
+              data.summary || "Summary not available."
+            }</p>`;
+          }
+          if (mainTopicElement) {
+            mainTopicElement.innerHTML = `<strong>Main Topic:</strong> ${
+              data.main_topic || "Main topic not available."
+            }`;
+          }
+          if (highlightsElement) {
+            highlightsElement.innerHTML = formatHighlights(
+              data.highlights || "Highlights not available."
+            );
+          }
+
+          // Show the geminiContainer after populating the data
+          if (geminiContainer) {
+            geminiContainer.style.display = "block";
+          }
+
+          console.log("Notes generated and displayed successfully.");
+        } catch (error) {
+          console.error("Error generating notes:", error);
+          alert("An error occurred while generating notes. Please try again.");
+        }
+      }
+
+      function getGeminiAnalysis(text) {
+        fetch("/gemini_analysis", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: text }),
+        })
+          .then((response) => response.json())
+          .then((data) => {
+            if (data.main_topic) {
+              document.getElementById(
+                "mainTopic"
+              ).innerText = `Main Topic: ${data.main_topic}`;
+            } else {
+              document.getElementById("mainTopic").innerText =
+                "Main topic could not be determined.";
+            }
+            if (data.summary) {
+              document.getElementById(
+                "fileSummary"
+              ).innerHTML = `<strong>Summary:</strong><p>${data.summary}</p>`;
+            } else {
+              document.getElementById("fileSummary").innerHTML =
+                "<strong>Error:</strong> Unable to fetch summary.";
+            }
+            if (data.highlights) {
+              document.getElementById("geminiHighlights").innerHTML =
+                formatHighlights(data.highlights);
+            } else {
+              document.getElementById("geminiHighlights").innerHTML =
+                "<strong>Error:</strong> Unable to fetch highlights.";
+            }
+          })
+          .catch((error) => {
+            console.error("Error:", error);
+            document.getElementById("fileSummary").innerHTML =
+              "<strong>Error:</strong> An error occurred while fetching the summary.";
+            document.getElementById("geminiHighlights").innerHTML =
+              "<strong>Error:</strong> An error occurred while fetching highlights.";
+          });
+      }
+
+      function askGemini() {
+        const query = document.getElementById("queryInput").value.trim();
+        if (query !== "") {
+          getGeminiAnalysis(query);
+        }
+      }
+
+      function askProgrammingGemini() {
+        const query = document
+          .getElementById("programmingQueryInput")
+          .value.trim();
+        if (query !== "") {
+          fetch("/gemini_programming_analysis", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ text: query }),
+          })
+            .then((response) => response.json())
+            .then((data) => {
+              if (data.answer) {
+                alert(data.answer);
+              } else {
+                alert("Error: Unable to fetch the answer.");
+              }
+            })
+            .catch((error) => {
+              console.error("Error:", error);
+              alert("An error occurred while fetching the answer.");
+            });
+        }
+      }
+
+      function formatSummary(summary) {
+        return (
+          summary
+            // Format bold headings
+            .replace(
+              /\*\*(.*?)\*\*/g,
+              '<h3 class="highlighted-heading">$1</h3>'
+            )
+
+            // Format sub-headings
+            .replace(/-\s(.*?):/g, '<h4 class="sub-heading">$1:</h4>')
+
+            // Format highlighted content (single asterisks)
+            .replace(
+              /^\*\s*(.*?)\s*\*$/gm,
+              '<p class="highlighted-content">$1</p>'
+            )
+
+            // Format numbered list items
+            .replace(
+              /(\d+\.\s.*?)(?=<h4|$)/g,
+              '<h5 class="main-heading">$1</h5>'
+            )
+        );
+      }
+
+      function formatSummary(summary) {
+        return (
+          summary
+            // Format bold headings
+            .replace(
+              /\*\*(.*?)\*\*/g,
+              '<h3 class="highlighted-heading">$1</h3>'
+            )
+
+            // Format sub-headings
+            .replace(/-\s(.*?):/g, '<h4 class="sub-heading">$1:</h4>')
+
+            // Format highlighted content (single asterisks)
+            .replace(
+              /^\*\s*(.*?)\s*\*$/gm,
+              '<p class="highlighted-content">$1</p>'
+            )
+
+            // Format numbered list items
+            .replace(
+              /(\d+\.\s.*?)(?=<h4|$)/g,
+              '<h5 class="main-heading">$1</h5>'
+            )
+        );
+      }
+      function formatHighlights(highlights) {
+        return (
+          highlights
+            // Format main headings (##)
+            .replace(
+              /^##\s*(.*?)$/gm,
+              '<h3 class="highlighted-heading">$1</h3>'
+            )
+
+            // Format bold text (**) as emphasized text
+            .replace(/\*\*(.*?)\*\*/g, '<strong class="bold-text">$1</strong>')
+
+            // Format sub-headings (•)
+            .replace(/^\*\s(.*?):/gm, '<h4 class="sub-heading">$1:</h4>') // Change from '-' to '*' for bullet points
+
+            // Format explanations and examples with bullet points
+            .replace(
+              /^\*\s(.*?)(?=\n|$)/gm,
+              '<p class="highlighted-content">• $1</p>'
+            ) // Add bullet point for explanations
+
+            // Format numbered list items
+            .replace(
+              /^(\d+\.\s.*?)(?=\n|$)/gm,
+              '<h5 class="main-heading">$1</h5>'
+            )
+
+            // Add paragraph tags for regular text not already formatted
+            .replace(/^(?!<h|<p|<strong)(.*?)(?=\n|$)/gm, "<p>$1</p>")
+        );
+      }
+      document
+        .getElementById("searchImagesBtn")
+        .addEventListener("click", function () {
+          const topic = document.getElementById("mainTopic").innerText.trim();
+          fetch(`/image_search?query=${encodeURIComponent(topic)}`)
+            .then((response) => response.json())
+            .then((data) => {
+              const imageResults = document.getElementById("imageResults");
+              const imageGrid = document.getElementById("imageGrid");
+
+              if (data.images && data.images.length > 0) {
+                imageResults.style.display = "block";
+                imageGrid.innerHTML = "";
+
+                data.images.forEach((url) => {
+                  const img = document.createElement("img");
+                  img.src = url;
+                  img.alt = "Relevant Image";
+                  imageGrid.appendChild(img);
+                });
+              } else {
+                alert("No images found for the main topic.");
+              }
+            })
+            .catch((error) => {
+              console.error("Error fetching images:", error);
+              alert("An error occurred while fetching images.");
+            });
+        });
+
+      // /-------------------------------------------------------------------->
+      // Auto-Correct Text
+      $("#autocorrect-button").click(function () {
+        let text = $("#extracted-text").text();
+        if (!text) {
+          alert("No extracted text available.");
+          return;
+        }
+
+        $.ajax({
+          url: "/autocorrect",
+          type: "POST",
+          contentType: "application/json",
+          data: JSON.stringify({ text: text }),
+          success: function (response) {
+            $("#corrected-text").text(response.corrected_text);
+          },
+          error: function () {
+            alert("Failed to auto-correct text.");
+          },
+        });
+
+        $("#translate-button").click(function () {
+          let text = $("#extracted-text").text();
+          let language = $("#language-select").val();
+          if (!text) {
+            alert("No extracted text available.");
+            return;
+          }
+
+          $.ajax({
+            url: "/translate",
+            type: "POST",
+            contentType: "application/json",
+            data: JSON.stringify({ text: text, language: language }),
+            success: function (response) {
+              $("#translated-text").text(response.translated_text);
+            },
+            error: function () {
+              alert("Failed to translate text.");
+            },
+          });
+        });
+      });
+    </script>
+  </body>
+</html>
